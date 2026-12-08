@@ -482,8 +482,8 @@ body.wk-open .toast{z-index:500; bottom:168px;}
     <section class="view" id="v-semana"></section>
     <!-- ============ GYM ============ -->
     <section class="view" id="v-gym"></section>
-    <!-- ============ COMIDA ============ -->
-    <section class="view" id="v-correr"></section>
+    <!-- ============ NUTRICIÓN ============ -->
+    <section class="view" id="v-nutricion"></section>
     <!-- ============ PROGRESO (Resumen · Cuerpo · Fuerza · Historial) ============ -->
     <section class="view" id="v-progreso"><div id="progNav"></div><div id="progBody"></div><div id="v-medidas"></div></section>
     <!-- ============ TOOLS ============ -->
@@ -494,7 +494,7 @@ body.wk-open .toast{z-index:500; bottom:168px;}
     <button data-v="hoy" class="active"><svg class="ic" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/></svg>Hoy</button>
     <button data-v="semana"><svg class="ic" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Semana</button>
     <button data-v="gym"><svg class="ic" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12h8M5.5 8v8M18.5 8v8M3 10.5v3M21 10.5v3"/></svg>Gym</button>
-    <button data-v="correr"><svg class="ic" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.5h4l2.5-6 4 12 2.5-6H21"/></svg>Correr</button>
+    <button data-v="nutricion"><svg class="ic" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5v17M4.5 3.5V8a3 3 0 0 0 6 0V3.5"/><path d="M17.5 20.5v-6M17.5 14.5H14V9c0-3 1.5-5 3.5-5.5z"/></svg>Nutrición</button>
     <button data-v="progreso"><svg class="ic" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="M5.5 15.5 10 11l3.5 3L19 7.5"/><path d="M15 7.5h4v4"/></svg>Progreso</button>
     <button data-v="tools"><svg class="ic" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></svg>Ajustes</button>
   </nav>
@@ -652,9 +652,8 @@ const TREINOS = {
 /* ---------- PLAN SEMANAL — Bloque Masa: L torso · K pierna · M corrida suave · J hombro/brazo · V pierna · S torso · D descanso ---------- */
 let PLAN = [], SESSIONS = [];
 function updateLevel(){
-  // 5 días de pesas + 1 corrida suave el miércoles (para crecer, el cardio va al mínimo). El nivel solo cambia la variante.
-  const lv = S.level||1;
-  const rMie = lv>=2 ? 'R3L2' : 'R3';
+  // 5 días de pesas + 1 corrida suave el miércoles (para crecer, el cardio va al mínimo). Siempre R3: continua 25 min.
+  const rMie = 'R3';
   PLAN = [
     {d:1, lift:'TA', run:null, label:'Torso A — Pecho + Espalda pesado'},
     {d:2, lift:'PA', run:null, label:'Pierna A — Cuádriceps + Pantorrilla'},
@@ -812,8 +811,8 @@ const NUTRI = {
    STATE / STORAGE
    ================================================================= */
 const KEY='hibrido_v1';
-const APP_VERSION='2026.12.08.2';   // debe coincidir con version.json (checkVersion avisa si hay una nueva)
-const SCHEMA_VERSION=4;           // (S.log se agregó el 07-dic-2026 sin migración: es opcional) 3 = migraciones OldWeights + BloquePlaya + PlayaV2 aplicadas
+const APP_VERSION='2026.12.08.3';   // debe coincidir con version.json (checkVersion avisa si hay una nueva)
+const SCHEMA_VERSION=5;           // (S.log se agregó el 07-dic-2026 sin migración: es opcional) 3 = migraciones OldWeights + BloquePlaya + PlayaV2 aplicadas
 /* Fecha de calendario en hora LOCAL (toISOString() es UTC: en CR/BR después de las 18:00 daba el día siguiente) */
 const localISO=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const todayISO = ()=> localISO();
@@ -949,10 +948,17 @@ function migrateBloqueMasa(){
   S.log.push({t:Date.now(),ty:'plan',tx:'Arranca el Bloque Masa: 5 días de pesas, 6 semanas (desde '+mon+')'});
   localStorage.setItem(KEY,JSON.stringify(S));
 }
+function migrateCorridaSuave(){
+  // 08-dic-2026: sin pestaña Correr ya no hay niveles. La corrida del miércoles pasa de R3L2 (tempo) a R3 (suave) conservando día y estado.
+  if(S._corridaSuave) return;
+  S._corridaSuave=true;
+  const o=S.sessions.R3L2;
+  if((S.level||1)>=2&&o) S.sessions.R3={done:!!o.done, day:o.day||3};
+}
 function runMigrations(){
   if((S.schemaVersion||0)>=SCHEMA_VERSION) return;
   try{ const c=Object.assign({},S); delete c.photos; delete c.objetivoImgs; localStorage.setItem(KEY+'_premig', JSON.stringify(c)); }catch(e){}
-  [['migrateOldWeights',migrateOldWeights],['migrateBloquePlaya',migrateBloquePlaya],['migratePlayaV2',migratePlayaV2],['migrateBloqueMasa',migrateBloqueMasa]].forEach(([name,fn])=>{
+  [['migrateOldWeights',migrateOldWeights],['migrateBloquePlaya',migrateBloquePlaya],['migratePlayaV2',migratePlayaV2],['migrateBloqueMasa',migrateBloqueMasa],['migrateCorridaSuave',migrateCorridaSuave]].forEach(([name,fn])=>{
     try{ fn(); }catch(e){
       if(!Array.isArray(S._migrationErrors)) S._migrationErrors=[];
       S._migrationErrors.push({m:name, err:String((e&&e.message)||e).slice(0,200), at:new Date().toISOString(), from:S.schemaVersion||0});
@@ -1207,7 +1213,7 @@ function exportData(){
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000);
 }
 /* Claves que importData acepta: las que load() inicializa + metadatos conocidos. Nada más entra. */
-const KNOWN_STATE_KEYS=['startDate','sessions','gymlog','weightlog','cycleStart','habits','measures','frase','level','monthlyWorkouts','calsBurned','calsEx','photos','manualWeek','monthlyReports','exerciseChecks','rev','savedAt','schemaVersion','objetivoImgs','_wMigrated','_bloquePlaya','_playaV2','_migrationErrors','tz','log','_weekIdx','setlog','unit','_bloqueMasa','swaps','swapsFix','bars','plates','restSound'];
+const KNOWN_STATE_KEYS=['startDate','sessions','gymlog','weightlog','cycleStart','habits','measures','frase','level','monthlyWorkouts','calsBurned','calsEx','photos','manualWeek','monthlyReports','exerciseChecks','rev','savedAt','schemaVersion','objetivoImgs','_wMigrated','_bloquePlaya','_playaV2','_migrationErrors','tz','log','_weekIdx','setlog','unit','_bloqueMasa','_corridaSuave','swaps','swapsFix','bars','plates','restSound'];
 function importData(ev){
   const f=ev.target.files&&ev.target.files[0]; if(!f) return;
   const r=new FileReader();
@@ -1466,8 +1472,7 @@ function updateHeaderInfo(){
   el.innerHTML=`<span onclick="showWeekPicker()" style="cursor:pointer;background:${bc.bg};padding:4px 8px;border-radius:12px;border:1px solid ${bc.border};color:${bc.text}">Sem ${w}/${BLOCK_WEEKS} · ${ph.name} ▾</span>
     <span style="background:var(--surface2);padding:4px 8px;border-radius:12px;border:1px solid var(--border)">${dayNames[dow]}</span>
     <span style="background:var(--surface2);padding:4px 8px;border-radius:12px;border:1px solid var(--border)">Comer ${calTarget} kcal</span>
-    <span style="background:var(--surface2);padding:4px 8px;border-radius:12px;border:1px solid var(--border)">Quemar ${burnT}</span>
-    <span onclick="cycleLevel()" title="Nivel de corrida" style="cursor:pointer;background:var(--surface2);padding:4px 8px;border-radius:12px;border:1px solid var(--border)">Corrida nv <b id="levelN" style="color:var(--text)">${S.level||1}</b></span>`;
+    <span style="background:var(--surface2);padding:4px 8px;border-radius:12px;border:1px solid var(--border)">Quemar ${burnT}</span>`;
 }
 
 /* ---------- Calorie date selector helpers ---------- */
@@ -1664,7 +1669,7 @@ function renderHoy(){
     }
     html+=`</div>`;
   });
-  html += `<div style="text-align:right;margin-top:12px"><span class="timerbtn" onclick="gymOpen='NUTRI';go('gym')">Ver plan completo →</span></div></div>`;
+  html += `<div style="text-align:right;margin-top:12px"><span class="timerbtn" onclick="go('nutricion')">Ver plan completo →</span></div></div>`;
 
   // FOTO DEL DÍA
   const todayPhoto = S.photos ? S.photos.find(p=>p.date===todayISO()) : null;
@@ -1955,7 +1960,6 @@ function renderGym(){
     tabs+=`<button class="btn ${gymOpen===k?'btn-lime':'btn-ghost'} btn-sm" style="white-space:nowrap" onclick="gymOpen='${k}';renderGym()">${TREINOS[k].short}</button>`;
   });
   tabs+=`<button class="btn ${gymOpen==='PROG'?'btn-lime':'btn-ghost'} btn-sm" style="white-space:nowrap" onclick="gymOpen='PROG';renderGym()">Fases</button>`;
-  tabs+=`<button class="btn ${gymOpen==='NUTRI'?'btn-lime':'btn-ghost'} btn-sm" style="white-space:nowrap" onclick="gymOpen='NUTRI';renderGym()">Nutrición</button>`;
   tabs+=`<button class="btn ${gymOpen==='HIST'?'btn-lime':'btn-ghost'} btn-sm" style="white-space:nowrap" onclick="gymOpen='HIST';renderGym()">Cargas</button>`;
   tabs+=`</div>`;
 
@@ -1979,72 +1983,6 @@ function renderGym(){
     <b style="color:var(--text)">Sesión:</b> unos 90 min de pesas, con abdomen todos los días. La caminata de 30-45 min va aparte, a otra hora.<br>
     <b style="color:var(--text)">Perfil:</b> Hombre, 33 años, varios años de gym · objetivo: ganar músculo.<br>
     <b style="color:var(--text)">Fuente original:</b> Time Híbrido · Victor Pareto · CREF-SC 025279.</div></div>`;
-    el.innerHTML=html; return;
-  }
-
-  // Nutrition view
-  if(gymOpen==='NUTRI'){
-    const tipo = _nutriDia || dayTypeToday();
-    const tot = dayMacros(tipo);
-    html+=`<div class="card card-accent"><div style="font-weight:600;font-size:17px">Mi plan de comidas</div>
-      <div class="muted" style="margin-top:8px;font-size:13px;line-height:1.55">${NUTRI.regla}</div></div>`;
-
-    // Selector día entreno / descanso
-    html+=`<div class="row" style="gap:8px;margin-bottom:12px">
-      <button class="btn ${tipo==='gym'?'btn-lime':'btn-ghost'} btn-sm" style="flex:1" onclick="_nutriDia='gym';renderGym()">Día de entreno</button>
-      <button class="btn ${tipo==='rest'?'btn-lime':'btn-ghost'} btn-sm" style="flex:1" onclick="_nutriDia='rest';renderGym()">Domingo (descanso)</button>
-    </div>`;
-
-    // Totales del día
-    html+=`<div class="card" style="text-align:center">
-      <div style="font-weight:600;font-size:24px;color:var(--text)">${tot.cal} kcal</div>
-      <div class="muted" style="font-size:13px;margin-bottom:8px">${tipo==='gym'?'Lunes a sábado':'Solo domingo'}</div>
-      <div class="macros"><div class="macro"><b>${tot.p}g</b><span>Proteína</span></div>
-        <div class="macro"><b>${tot.c}g</b><span>Carbos</span></div><div class="macro"><b>${tot.f}g</b><span>Grasa</span></div></div></div>`;
-
-    // Cada comida con su tabla
-    MEALS.forEach(m=>{
-      const t=mealMacros(m,tipo);
-      html+=`<div class="section-h">${m.ic} ${m.name} · ${m.hora}</div>
-        <div class="card" style="padding:12px">
-        <table style="width:100%;border-collapse:collapse;font-size:13px">
-          <tr style="color:var(--text3);font-size:12px;">
-            <th style="text-align:left;padding-bottom:4px">Alimento</th><th style="text-align:right">kcal</th>
-            <th style="text-align:right">P</th><th style="text-align:right">C</th><th style="text-align:right">G</th></tr>`;
-      m.items.forEach(raw=>{
-        const it=itemFor(raw,tipo); if(!it) return;
-        html+=`<tr style="border-top:1px solid var(--border)">
-          <td style="padding:8px 0"><b style="font-weight:600">${it.n}</b><br><span class="muted" style="font-size:12px">${it.q}</span></td>
-          <td style="text-align:right;color:var(--text);font-weight:600">${it.cal}</td>
-          <td style="text-align:right">${it.p}</td><td style="text-align:right">${it.c}</td><td style="text-align:right">${it.f}</td></tr>`;
-      });
-      html+=`<tr style="border-top:2px solid var(--border)"><td style="padding-top:8px"><b>Total</b></td>
-        <td style="text-align:right;color:var(--text);font-weight:600;padding-top:8px">${t.cal}</td>
-        <td style="text-align:right;font-weight:500;padding-top:8px">${t.p}</td>
-        <td style="text-align:right;font-weight:500;padding-top:8px">${t.c}</td>
-        <td style="text-align:right;font-weight:500;padding-top:8px">${t.f}</td></tr></table>`;
-      if(m.swaps&&m.swaps.length){
-        html+=`<div style="margin-top:12px;padding-top:8px;border-top:1px dashed var(--border)">
-          <div style="font-size:12px;color:var(--aqua);font-weight:500;margin-bottom:4px"> Cambios equivalentes</div>`;
-        m.swaps.forEach(sw=> html+=`<div class="muted" style="font-size:13px;line-height:1.55">· ${sw}</div>`);
-        html+=`</div>`;
-      }
-      html+=`</div>`;
-    });
-
-    // Despensa
-    html+=`<div class="section-h"> Mi despensa</div><div class="card">
-      <div class="muted" style="font-size:13px;line-height:1.7">
-      <b style="color:var(--text)">Proteínas:</b> pechuga de pollo · atún en agua · huevos · carne molida magra · whey<br>
-      <b style="color:var(--text)">Carbos:</b> arroz · frijoles · tortillas de maíz · pan cuadrado · banano, manzana, mandarina, uvas<br>
-      <b style="color:var(--text)">Grasas:</b> aguacate · aceite de oliva · queso blanco<br>
-      <b style="color:var(--text)">Vegetales:</b> brócoli · zucchini · zanahoria — libres, comé los que querás</div></div>`;
-
-    html+=`<div class="notice"> Regla simple: si un día no podés seguir el plan, asegurá <b>la proteína</b> (pollo, atún, huevos o batido en cada comida). Los carbos y grasas se acomodan solos.</div>`;
-    html+=`<div class="notice"> <b>Salá la comida sin culpa: 3-4 g de sal al día.</b> En déficit + sudor, el sodio bajo da mareo, calambres, dolor de cabeza y sensación de "sin fuerza" en la semana 2-3 — y se confunde con que el déficit está funcionando. No lo es.</div>`;
-    html+=`<div class="notice"> <b>3.5 - 4.5 litros de agua al día</b> + 500-750 ml extra por entreno. Deshidratado perdés fuerza antes de tener hambre.</div>`;
-    html+=`<div class="notice"> <b>Pesá solo 3 cosas la primera semana:</b> aguacate, queso y atún escurrido. Ahí es donde se esconden 200-300 kcal sin que te des cuenta (un aguacate criollo "de ¼" puede ser 100 g). El resto, a ojo.</div>`;
-    html+=`<div class="notice"> <b>Atún máximo 3 días por semana.</b> 2 latas diarias por 5 semanas te pone en ~2.5× la referencia de mercurio. Rotá con pollo, salmón o sardina — de paso ganás omega-3 y vitamina D.</div>`;
     el.innerHTML=html; return;
   }
 
@@ -2602,62 +2540,76 @@ function renderTools(){
   if(su) fetchServerHealth();
 }
 
-function renderCorrer(){
-  const el=document.getElementById('v-correr');
-  const lv = S.level||1;
-  let html=`<h2 class="title">Correr</h2>`;
+/* =================================================================
+   RENDER: NUTRICIÓN (plan de comidas)
+   ================================================================= */
+function renderNutricion(){
+  const el=document.getElementById('v-nutricion');
+  let html=`<h2 class="title" style="margin-bottom:12px">Nutrición</h2>`;
+  const tipo = _nutriDia || dayTypeToday();
+  const tot = dayMacros(tipo);
+  html+=`<div class="card card-accent"><div style="font-weight:600;font-size:17px">Mi plan de comidas</div>
+    <div class="muted" style="margin-top:8px;font-size:13px;line-height:1.55">${NUTRI.regla}</div></div>`;
 
-  // Mapa del bloque
-  html+=`<div class="card card-accent"><div style="font-weight:600"> Corridas del Bloque Masa · 1×/semana</div>
-    <div class="muted" style="font-size:13px;line-height:1.65;margin-top:8px">
-    <b>Miércoles</b> — continua Z3 <b>SUAVE</b>, el día sin pesas. Cero intervalos mientras el objetivo sea ganar músculo.<br>
-    La corrida <b>reemplaza la caminata</b> de ese día. No correr los días de pierna (mar · vie).<br>
-    Semanas 3-4 molido → bajá a 1 o 0: la caminata diaria (45-60 min) cubre la grasa.</div></div>`;
+  // Selector día entreno / descanso
+  html+=`<div class="row" style="gap:8px;margin-bottom:12px">
+    <button class="btn ${tipo==='gym'?'btn-lime':'btn-ghost'} btn-sm" style="flex:1" onclick="_nutriDia='gym';renderNutricion()">Día de entreno</button>
+    <button class="btn ${tipo==='rest'?'btn-lime':'btn-ghost'} btn-sm" style="flex:1" onclick="_nutriDia='rest';renderNutricion()">Domingo (descanso)</button>
+  </div>`;
 
-  // Guías de corrida
-  const runIds = lv>=2 ? ['R1L2','R2L2','R3L2'] : ['R1','R2','R3'];
-  html+=`<div class="section-h"> Guías paso a paso · Nv.${lv}</div><div class="card">
-    <div class="muted" style="font-size:13px;margin-bottom:12px">Tocá una corrida y la app te lleva fase por fase: te avisa <b>cuándo cambiar</b> (vibra y suena) y <b>a qué pulso</b> ir. Las zonas son <b style="color:var(--text)">pulso, no velocidad</b>.</div>`;
-  runIds.forEach(id=>{ const r=RUNS[id];
-    html+=`<button class="btn btn-ghost btn-block" style="justify-content:space-between;margin-bottom:8px" onclick="RunPlayer.open('${id}')"><span>▶ ${r.name}</span><span class="muted" style="font-size:12px">${r.tot}</span></button>`; });
-  html+=appleWatchTipHTML()+`</div>`;
+  // Totales del día
+  html+=`<div class="card" style="text-align:center">
+    <div style="font-weight:600;font-size:24px;color:var(--text)">${tot.cal} kcal</div>
+    <div class="muted" style="font-size:13px;margin-bottom:8px">${tipo==='gym'?'Lunes a sábado':'Solo domingo'}</div>
+    <div class="macros"><div class="macro"><b>${tot.p}g</b><span>Proteína</span></div>
+      <div class="macro"><b>${tot.c}g</b><span>Carbos</span></div><div class="macro"><b>${tot.f}g</b><span>Grasa</span></div></div></div>`;
 
-  // Nivel
-  html+=`<div class="section-h"> Nivel de corrida</div>
-    <div class="card"><div class="row" style="gap:8px">
-      <button class="btn ${lv===1?'btn-lime':'btn-ghost'} btn-sm" style="flex:1" onclick="setLevel(1);renderCorrer()">Nv.1 Iniciante</button>
-      <button class="btn ${lv===2?'btn-lime':'btn-ghost'} btn-sm" style="flex:1" onclick="setLevel(2);renderCorrer()">Nv.2 Intermedio</button>
-    </div>
-    <div class="muted" style="font-size:13px;line-height:1.55;margin-top:12px">
-      <b style="color:var(--text)">Nv.1:</b> R1 intervalos 1:1 (Z3) · R2 intervalos 2:2 (Z4) · R3 continuo 25 min (Z3)<br>
-      <b style="color:var(--text)">Nv.2:</b> R1 progresivo Z3→Z4 · R2 bloques Z4 + picos Z5 · R3 tempo run 35 min</div></div>`;
+  // Cada comida con su tabla
+  MEALS.forEach(m=>{
+    const t=mealMacros(m,tipo);
+    html+=`<div class="section-h">${m.ic} ${m.name} · ${m.hora}</div>
+      <div class="card" style="padding:12px">
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <tr style="color:var(--text3);font-size:12px;">
+          <th style="text-align:left;padding-bottom:4px">Alimento</th><th style="text-align:right">kcal</th>
+          <th style="text-align:right">P</th><th style="text-align:right">C</th><th style="text-align:right">G</th></tr>`;
+    m.items.forEach(raw=>{
+      const it=itemFor(raw,tipo); if(!it) return;
+      html+=`<tr style="border-top:1px solid var(--border)">
+        <td style="padding:8px 0"><b style="font-weight:600">${it.n}</b><br><span class="muted" style="font-size:12px">${it.q}</span></td>
+        <td style="text-align:right;color:var(--text);font-weight:600">${it.cal}</td>
+        <td style="text-align:right">${it.p}</td><td style="text-align:right">${it.c}</td><td style="text-align:right">${it.f}</td></tr>`;
+    });
+    html+=`<tr style="border-top:2px solid var(--border)"><td style="padding-top:8px"><b>Total</b></td>
+      <td style="text-align:right;color:var(--text);font-weight:600;padding-top:8px">${t.cal}</td>
+      <td style="text-align:right;font-weight:500;padding-top:8px">${t.p}</td>
+      <td style="text-align:right;font-weight:500;padding-top:8px">${t.c}</td>
+      <td style="text-align:right;font-weight:500;padding-top:8px">${t.f}</td></tr></table>`;
+    if(m.swaps&&m.swaps.length){
+      html+=`<div style="margin-top:12px;padding-top:8px;border-top:1px dashed var(--border)">
+        <div style="font-size:12px;color:var(--aqua);font-weight:500;margin-bottom:4px"> Cambios equivalentes</div>`;
+      m.swaps.forEach(sw=> html+=`<div class="muted" style="font-size:13px;line-height:1.55">· ${sw}</div>`);
+      html+=`</div>`;
+    }
+    html+=`</div>`;
+  });
 
-  // FCmax + Zonas
-  html+=`<div class="section-h"> FCmáx + Zonas</div>
-    <div class="card"><div class="row" style="gap:12px;align-items:flex-end">
-      <div style="flex:1"><label class="fld">Edad</label><input type="number" id="fcAge" value="${PERFIL.edad}" onchange="recalcFC(this.value)"></div>
-      <div style="text-align:center;flex:1"><div class="muted" style="font-size:12px">FCmáx (Tanaka)</div><div class="big" style="font-size:28px;color:var(--text)" id="fcOut">${PERFIL.fcmax}</div><div class="muted" style="font-size:12px">bpm</div></div>
-    </div><div id="zonesOut" style="margin-top:16px"></div></div>`;
+  // Despensa
+  html+=`<div class="section-h"> Mi despensa</div><div class="card">
+    <div class="muted" style="font-size:13px;line-height:1.7">
+    <b style="color:var(--text)">Proteínas:</b> pechuga de pollo · atún en agua · huevos · carne molida magra · whey<br>
+    <b style="color:var(--text)">Carbos:</b> arroz · frijoles · tortillas de maíz · pan cuadrado · banano, manzana, mandarina, uvas<br>
+    <b style="color:var(--text)">Grasas:</b> aguacate · aceite de oliva · queso blanco<br>
+    <b style="color:var(--text)">Vegetales:</b> brócoli · zucchini · zanahoria — libres, comé los que querás</div></div>`;
 
-  // Referencia zonas
-  html+=`<div class="section-h"> Referencia: zonas de esfuerzo</div><div class="card">`;
-  ZONAS.forEach(z=> html+=`<div class="zone"><span class="dot" style="background:${z.color}"></span>
-    <span class="zn" style="color:${z.color}">${z.z}</span>
-    <span class="zd">${z.label} · ${z.desc}</span><span class="bpm">${z.pct[0]}-${z.pct[1]}%</span></div>`);
-  html+=`<div class="muted" style="font-size:12px;margin-top:8px">Sin pulsómetro, guíate por la respiración: en Z3 conversas con dificultad; en Z4 casi no puedes hablar.</div></div>`;
-
+  html+=`<div class="notice"> Regla simple: si un día no podés seguir el plan, asegurá <b>la proteína</b> (pollo, atún, huevos o batido en cada comida). Los carbos y grasas se acomodan solos.</div>`;
+  html+=`<div class="notice"> <b>Salá la comida sin culpa: 3-4 g de sal al día.</b> En déficit + sudor, el sodio bajo da mareo, calambres, dolor de cabeza y sensación de "sin fuerza" en la semana 2-3 — y se confunde con que el déficit está funcionando. No lo es.</div>`;
+  html+=`<div class="notice"> <b>3.5 - 4.5 litros de agua al día</b> + 500-750 ml extra por entreno. Deshidratado perdés fuerza antes de tener hambre.</div>`;
+  html+=`<div class="notice"> <b>Pesá solo 3 cosas la primera semana:</b> aguacate, queso y atún escurrido. Ahí es donde se esconden 200-300 kcal sin que te des cuenta (un aguacate criollo "de ¼" puede ser 100 g). El resto, a ojo.</div>`;
+  html+=`<div class="notice"> <b>Atún máximo 3 días por semana.</b> 2 latas diarias por 5 semanas te pone en ~2.5× la referencia de mercurio. Rotá con pollo, salmón o sardina — de paso ganás omega-3 y vitamina D.</div>`;
   el.innerHTML=html;
-  renderZones();
 }
-function renderZones(){
-  const out=document.getElementById('zonesOut'); if(!out) return;
-  let h='';
-  ZONAS.forEach(z=> h+=`<div class="zone"><span class="dot" style="background:${z.color}"></span>
-    <span class="zn" style="color:${z.color}">${z.z}</span><span class="zd">${z.label}</span>
-    <span class="bpm">${bpm(z.pct[0])}-${bpm(z.pct[1])}</span></div>`);
-  out.innerHTML=h;
-}
-function recalcFC(age){ age=parseInt(age)||33; PERFIL.edad=age; PERFIL.fcmax=Math.round(208-0.7*age); document.getElementById('fcOut').textContent=PERFIL.fcmax; renderZones(); }
+
 function calcRM(){
   const w=parseFloat(document.getElementById('rmW').value), r=parseInt(document.getElementById('rmR').value);
   const out=document.getElementById('rmOut');
@@ -2833,13 +2785,6 @@ function saveMeasure(){
   save(); toast(editing?' Medición corregida':' Medición guardada'); renderMedidas();
 }
 function openGym(id){ gymOpen=id; go('gym'); }
-function cycleLevel(){
-  S.level = S.level>=2 ? 1 : S.level+1;
-  save(); updateLevel(); toast('Nivel de corrida: '+S.level); renderAll();
-}
-function setLevel(lv){
-  S.level=lv; save(); updateLevel(); renderAll();
-}
 
 /* =================================================================
    PHOTOS
@@ -3960,7 +3905,7 @@ function go(v){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b.dataset.v===v));
   window.scrollTo(0,0);
   if(v==='hoy')renderHoy(); if(v==='semana')renderSemana(); if(v==='gym')renderGym();
-  if(v==='correr')renderCorrer(); if(v==='progreso')renderProgreso(); if(v==='tools')renderTools();
+  if(v==='nutricion')renderNutricion(); if(v==='progreso')renderProgreso(); if(v==='tools')renderTools();
 }
 document.querySelectorAll('nav button').forEach(b=> b.onclick=()=>go(b.dataset.v));
 
