@@ -713,14 +713,13 @@ const MEALS = [
   {k:'desayuno', ic:'', name:'Desayuno', hora:'6:00 - 7:00 AM',
    items:[
      {n:'Huevos', q:'3 enteros + 2 claras', cal:250, p:26, c:2, f:15},
-     {n:'Tortillas de maíz', q:'2 unidades (de paquete)', cal:130, p:3, c:27, f:2},
+     {n:'Tortillas de maíz o pan', q:'2 tortillas de paquete o 2 tajadas de pan cuadrado', cal:130, p:3, c:27, f:2},
      {n:'Aguacate', q:'¼ — 50 g pesados', cal:80, p:1, c:4, f:7},
      {n:'Queso blanco', q:'40 g pesados', cal:120, p:7, c:1, f:10},
-     {n:'Avena', q:'40 g en hojuelas (con agua o en el batido)', cal:150, p:5, c:27, f:3, skipRest:true},
      {n:'Café negro', q:'1 taza', cal:2, p:0, c:0, f:0},
    ],
    swaps:[
-     '2 tortillas de paquete = 2 galletas soda = 1 rebanada de pan integral',
+     'Pan: tajada delgada, de unos 28 g. Si es gruesa o artesanal, comé 1',
      ' Tortilla palmeada pesa el doble que la de paquete: si es palmeada, comé 1',
      'Queso blanco 40 g = 60 g si es tipo cottage o bajo en grasa',
    ]},
@@ -735,37 +734,37 @@ const MEALS = [
    ]},
   {k:'almuerzo', ic:'', name:'Almuerzo', hora:'12:30 - 1:30 PM',
    items:[
-     {n:'Pechuga de pollo', q:'150 g ya cocida', cal:247, p:47, c:0, f:5},
+     {n:'Pechuga de pollo', q:'250 g ya cocida', cal:412, p:78, c:0, f:9},
      {n:'Vegetales', q:'250 g (brócoli, zanahoria, zucchini)', cal:80, p:5, c:16, f:1},
-     {n:'Papa cocida', q:'350 g', cal:304, p:7, c:70, f:0, rest:{q:'250 g', cal:217, p:5, c:50, f:0}},
+     {n:'Arroz cocido', q:'120 g (unas ¾ taza)', cal:156, p:3, c:34, f:0, rest:{q:'80 g (½ taza)', cal:104, p:2, c:22, f:0}},
      {n:'Aceite de oliva', q:'1 cucharada (14 g)', cal:126, p:0, c:0, f:14},
    ],
    swaps:[
-     '350 g de papa = 250 g de garbanzos cocidos = 4 tortillas = 250 g de arroz cocido',
-     '150 g de pollo = 200 g de carne molida 95/5 = 150 g de atún escurrido',
+     '120 g de arroz = 170 g de papa cocida = 125 g de garbanzos cocidos = 2½ tortillas',
+     '250 g de pollo = 300 g de carne molida 95/5 ya cocida',
      'Tostadas: que sean horneadas, no fritas',
    ]},
   {k:'cafe', ic:'', name:'Merienda PM', hora:'4:00 PM',
    items:[
      {n:'Batido de proteína', q:'1 scoop (25 g prot) en agua', cal:120, p:25, c:3, f:2},
      {n:'Café negro', q:'1 taza', cal:2, p:0, c:0, f:0},
-     {n:'Banano', q:'1 mediano (~120 g)', cal:105, p:1, c:27, f:0},
      {n:'Galleta dulce', q:'1 unidad', cal:70, p:1, c:10, f:3, skipRest:true},
    ],
    swaps:[
-     'La galleta y la avena del desayuno son solo días de entreno. Domingo se saltan.',
-     ' Bloque Masa: el banano acá es parte del plan, no un extra.',
+     'La galleta reemplaza al banano: una u otro, no los dos. El domingo se salta.',
    ]},
   {k:'cena', ic:'', name:'Cena', hora:'7:00 - 8:00 PM',
    items:[
      {n:'Atún en agua', q:'2 latas (≈145 g escurrido)', cal:168, p:38, c:0, f:1},
      {n:'Vegetales', q:'250 g', cal:80, p:5, c:16, f:1},
-     {n:'Tortillas de maíz', q:'3 unidades', cal:195, p:5, c:41, f:2},
+     {n:'Arroz cocido', q:'60 g (⅓ taza)', cal:78, p:2, c:17, f:0},
+     {n:'Frijoles cocidos', q:'60 g (⅓ taza, sin caldo)', cal:79, p:5, c:14, f:0},
      {n:'Aceite de oliva', q:'1 cucharadita (5 g)', cal:45, p:0, c:0, f:5},
    ],
    swaps:[
      ' Atún: MÁXIMO 3 días por semana (mercurio). El resto: pollo, salmón o sardina.',
      '2 latas de atún = 150 g de pechuga de pollo = 5 claras + 1 huevo entero',
+     'Arroz y frijoles de la cena = 2 tortillas de maíz',
      'Salmón o sardina 2-3× por semana te cubre omega-3 y vitamina D',
    ]},
 ];
@@ -801,10 +800,10 @@ const PHASES = [
 
 /* ---------- NUTRICIÓN CORREGIDA (déficit neto semanal) ---------- */
 const NUTRI = {
-  gym:    {cal:'~2,500', p:'202g', c:'274g', f:'73g', tipo:'Días de pesas', color:'var(--blue)', desc:'Lunes, martes, jueves, viernes y sábado. Avena en el desayuno, papa 350 g, banano en la merienda PM.'},
-  cardio: {cal:'~2,500', p:'202g', c:'274g', f:'73g', tipo:'Miércoles (corrida suave)', color:'var(--green)', desc:'Igual que un día de pesas: el miércoles también se come para recuperar.'},
-  rest:   {cal:'~2,190', p:'194g', c:'217g', f:'67g', tipo:'Domingo (descanso)', color:'var(--text2)', desc:'Sin avena ni galleta, papa 250 g.'},
-  regla: 'BLOQUE MASA (desde el 07-dic). ~2,500 kcal con 5 días de pesas de 90 min. Es un superávit chico: en septiembre, con 2,340 kcal, subiste 1.2 kg en 3 semanas. La meta es subir 0.1-0.3 kg por semana con la cintura quieta. Regla de ajuste con la medición del domingo, mirando 2 semanas: si no subís nada y las cargas se estancan → +150 kcal (papa o avena). Si subís más de 0.5 kg por semana o la cintura sube 1 cm → −150 kcal. La proteína se queda en ~200 g.',
+  gym:    {cal:'~2,220', p:'225g', c:'174g', f:'72g', tipo:'Días de pesas', color:'var(--blue)', desc:'Lunes, martes, jueves, viernes y sábado. 250 g de pollo y 120 g de arroz en el almuerzo.'},
+  cardio: {cal:'~2,220', p:'225g', c:'174g', f:'72g', tipo:'Miércoles (corrida suave)', color:'var(--green)', desc:'Igual que un día de pesas: el miércoles también se come para recuperar.'},
+  rest:   {cal:'~2,100', p:'223g', c:'152g', f:'69g', tipo:'Domingo (descanso)', color:'var(--text2)', desc:'Sin galleta y con 80 g de arroz en el almuerzo.'},
+  regla: 'Más proteína y menos carbos (desde el 08-dic). ~2,220 kcal en días de entreno, cerca de tu mantenimiento estimado: sirve para sostener el peso y cuidar la cintura, no para subir rápido. Revisá cada 2 semanas con la medición del domingo. Si bajás más de 0.3 kg por semana o las cargas se estancan, sumá 60-80 g de arroz al almuerzo en los días de pesas. Si la cintura sube 1 cm, quitá la galleta y el arroz de la cena. La proteína no se toca.',
   dias: {1:'gym',2:'gym',3:'gym',4:'gym',5:'gym',6:'gym',7:'rest'},
 };
 
@@ -813,7 +812,7 @@ const NUTRI = {
    STATE / STORAGE
    ================================================================= */
 const KEY='hibrido_v1';
-const APP_VERSION='2026.12.08';   // debe coincidir con version.json (checkVersion avisa si hay una nueva)
+const APP_VERSION='2026.12.08.2';   // debe coincidir con version.json (checkVersion avisa si hay una nueva)
 const SCHEMA_VERSION=4;           // (S.log se agregó el 07-dic-2026 sin migración: es opcional) 3 = migraciones OldWeights + BloquePlaya + PlayaV2 aplicadas
 /* Fecha de calendario en hora LOCAL (toISOString() es UTC: en CR/BR después de las 18:00 daba el día siguiente) */
 const localISO=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -2037,7 +2036,7 @@ function renderGym(){
     html+=`<div class="section-h"> Mi despensa</div><div class="card">
       <div class="muted" style="font-size:13px;line-height:1.7">
       <b style="color:var(--text)">Proteínas:</b> pechuga de pollo · atún en agua · huevos · carne molida magra · whey<br>
-      <b style="color:var(--text)">Carbos:</b> tortillas de maíz · papa · garbanzos · tostadas de pan · banano, manzana, mandarina, uvas<br>
+      <b style="color:var(--text)">Carbos:</b> arroz · frijoles · tortillas de maíz · pan cuadrado · banano, manzana, mandarina, uvas<br>
       <b style="color:var(--text)">Grasas:</b> aguacate · aceite de oliva · queso blanco<br>
       <b style="color:var(--text)">Vegetales:</b> brócoli · zucchini · zanahoria — libres, comé los que querás</div></div>`;
 
