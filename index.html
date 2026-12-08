@@ -813,7 +813,7 @@ const NUTRI = {
    STATE / STORAGE
    ================================================================= */
 const KEY='hibrido_v1';
-const APP_VERSION='2026.12.07';   // debe coincidir con version.json (checkVersion avisa si hay una nueva)
+const APP_VERSION='2026.12.08';   // debe coincidir con version.json (checkVersion avisa si hay una nueva)
 const SCHEMA_VERSION=4;           // (S.log se agregó el 07-dic-2026 sin migración: es opcional) 3 = migraciones OldWeights + BloquePlaya + PlayaV2 aplicadas
 /* Fecha de calendario en hora LOCAL (toISOString() es UTC: en CR/BR después de las 18:00 daba el día siguiente) */
 const localISO=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -3493,7 +3493,7 @@ function mesesHTML(){
   for(let i=0;i<off;i++) h+=`<span></span>`;
   for(let d=1;d<=nd;d++){ const iso=ym+'-'+String(d).padStart(2,'0'), n=(wb[iso]||[]).length, k=activeCals(iso), m=S.measures.some(e=>e.date===iso);
     h+=`<button type="button" class="md${n>=2?' l2':n===1?' l1':''}${iso===today?' tod':''}${iso>today?' fut':''}" ${iso>today?'disabled':''} onclick="openDayEditor('${iso}')"><b>${d}</b><i>${n?(n>1?n+' ses':(wb[iso][0]&&TREINOS[wb[iso][0]]?TREINOS[wb[iso][0]].short.split(' ')[0]:'✓')):k?'kcal':''}${m?' ':''}</i></button>`; }
-  h+=`</div></div>`;
+  h+=`</div></div><button class="btn btn-ghost btn-block" style="margin-bottom:16px" onclick="openKcalBulk()">Cargar calorías de varios días</button>`;
   // qué se entrenó
   const tk=Object.keys(st.tipos).sort((a,b)=>st.tipos[b]-st.tipos[a]);
   if(tk.length){ const mx=Math.max(...tk.map(k=>st.tipos[k]));
@@ -3556,6 +3556,68 @@ function daySaveKcal(iso){
   if(w+c+o===0) delete S.calsEx[iso]; else S.calsEx[iso]={w,c,o};
   logEvent('ajuste','Edición manual · '+fmtDM(iso)+': kcal activas = '+(w+c+o));
   save(); toast('Kcal guardadas'); renderProgreso(); openDayEditor(iso);
+}
+/* Carga de kcal de varios días pegando texto. Solo toca S.calsEx: nada más del estado cambia.
+   Entiende "2026-09-01 639" y "1 de septiembre 639" (también "primero" y "cero"). Sin año = la última vez que pasó esa fecha. */
+const KCAL_MES={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
+const KCAL_MAX=5000;
+function parseKcalText(txt){
+  const today=todayISO(), days={}, bad=[], M=Object.keys(KCAL_MES).join('|'), p2=n=>String(n).padStart(2,'0');
+  const add=(y,m,d,v,raw)=>{
+    const iso=y+'-'+p2(m)+'-'+p2(d), dt=new Date(y,m-1,d);
+    if(dt.getMonth()!==m-1||dt.getDate()!==d){ bad.push(raw+': esa fecha no existe'); return; }
+    if(iso>today){ bad.push(raw+': es una fecha futura'); return; }
+    if(v>KCAL_MAX){ bad.push(raw+': más de '+KCAL_MAX+' kcal'); return; }
+    (days[iso]=days[iso]||[]).push(v);
+  };
+  const re=new RegExp('(\\d{4})-(\\d{2})-(\\d{2})[^\\d\\n]{0,20}(\\d+)(?![\\d-])|\\b(\\d{1,2}|primero) de ('+M+')[^\\d]{0,20}?(\\d+(?!\\d)|cero)(?!\\s+de\\s+(?:'+M+'))','g');
+  let m; const t=String(txt||'').toLowerCase();
+  while((m=re.exec(t))){
+    if(m[1]) add(+m[1],+m[2],+m[3],+m[4],m[0]);
+    else { const mo=KCAL_MES[m[6]], d=m[5]==='primero'?1:+m[5]; let y=+today.slice(0,4); if(y+'-'+p2(mo)+'-'+p2(d)>today) y--; add(y,mo,d,m[7]==='cero'?0:+m[7],m[0]); }
+  }
+  const out={}; Object.keys(days).sort().forEach(d=>{ const u=[...new Set(days[d])]; if(u.length>1) bad.push(fmtDM(d)+': aparece con '+u.join(' y ')+', dejá uno solo'); else out[d]=u[0]; });
+  return {days:out,bad};
+}
+function kcalBulkDiff(days){
+  const r={nuevos:[],cambian:[],iguales:[]};
+  Object.keys(days).forEach(d=>{ const a=activeCals(d), v=days[d]; (a===v?r.iguales:a?r.cambian:r.nuevos).push({d,a,v}); });
+  return r;
+}
+function openKcalBulk(){
+  const old=document.getElementById('kcBulk'); if(old) old.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div class="sheet" id="kcBulk"><div class="sheet-in">
+    <div class="row between"><b style="font-size:17px">Calorías de varios días</b><button class="btn btn-ghost btn-sm" onclick="document.getElementById('kcBulk').remove()">Cerrar</button></div>
+    <label class="fld" for="kcBulkT" style="display:block;margin:12px 0 8px;line-height:1.45">Pegá las fechas con sus kcal activas, por ejemplo: 1 de septiembre 639</label>
+    <textarea id="kcBulkT" rows="7" oninput="kcalBulkPreview()" style="width:100%;box-sizing:border-box;font-family:var(--mono);font-size:16px;line-height:1.45;background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px;resize:vertical"></textarea>
+    <div id="kcBulkP" aria-live="polite"></div>
+    <button id="kcBulkB" class="btn btn-lime btn-block" style="margin-top:12px" disabled onclick="kcalBulkSave()">Guardar</button>
+  </div></div>`);
+}
+function kcalBulkPreview(){
+  const r=parseKcalText(document.getElementById('kcBulkT').value), n=Object.keys(r.days).length, x=kcalBulkDiff(r.days), ch=x.nuevos.length+x.cambian.length;
+  const meses={}; Object.keys(r.days).forEach(d=>{ const k=d.slice(0,7); (meses[k]=meses[k]||[0,0]); meses[k][0]++; meses[k][1]+=r.days[d]; });
+  let h='';
+  Object.keys(meses).forEach(k=>{ h+=`<div class="kv"><span class="k">${getMonthName(k)} · ${meses[k][0]} días</span><span class="v">${meses[k][1].toLocaleString('en-US')}</span></div>`; });
+  if(n) h+=`<div class="muted" style="font-size:13px;margin-top:8px">${x.nuevos.length} nuevos · ${x.cambian.length} cambian · ${x.iguales.length} ya estaban igual</div>`;
+  if(x.cambian.length) h+=`<div class="tl-day">Reemplazan lo que había</div>`+x.cambian.map(e=>`<div class="kv"><span class="k">${fmtDM(e.d)}</span><span class="v">${e.a} → ${e.v}</span></div>`).join('');
+  if(r.bad.length) h+=`<div class="tl-day">No se van a guardar</div>`+r.bad.map(b=>`<div style="font-size:13px;color:var(--orange);padding:4px 0">${esc(b)}</div>`).join('');
+  if(!n&&!r.bad.length&&document.getElementById('kcBulkT').value.trim()) h=`<div class="muted" style="font-size:13px;margin-top:8px">No encontré fechas con calorías en ese texto.</div>`;
+  document.getElementById('kcBulkP').innerHTML=h;
+  const b=document.getElementById('kcBulkB'); b.disabled=!ch; b.textContent=ch?'Guardar '+ch+(ch===1?' día':' días'):n?'No hay cambios':'Guardar';
+}
+function kcalBulkSave(){
+  const r=parseKcalText(document.getElementById('kcBulkT').value), x=kcalBulkDiff(r.days), ch=x.nuevos.concat(x.cambian); if(!ch.length) return;
+  if(!S.calsEx) S.calsEx={};
+  ch.forEach(({d,v})=>{
+    const e=S.calsEx[d]||{}, used=['w','c','o'].filter(k=>e[k]);
+    if(!v) delete S.calsEx[d]; else S.calsEx[d]={[used.length===1?used[0]:'w']:v};   // el total va al campo que ya usaba ese día; si no, a Pesas
+  });
+  x.cambian.forEach(e=>logEvent('ajuste','Kcal del '+fmtDM(e.d)+': '+e.a+' → '+e.v));
+  const ds=ch.map(e=>e.d).sort();
+  logEvent('datos','Kcal cargadas en lote: '+ch.length+' días ('+fmtDM(ds[0])+' a '+fmtDM(ds[ds.length-1])+')');
+  save(); document.getElementById('kcBulk').remove(); _mesYM=ds[ds.length-1].slice(0,7);
+  toast(ch.length+(ch.length===1?' día guardado':' días guardados')); renderProgreso();
 }
 function dayDelLift(iso,name){
   if(!confirm('¿Borrar lo registrado de "'+name+'" el '+fmtDM(iso)+'?')) return;
